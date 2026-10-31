@@ -39,6 +39,16 @@ const MIN_FREQ = 20;
 const MAX_FREQ = 18000;
 const FLOOR_DB = -70;
 
+// The row's inks are the page's: paper for every trace and accent for what moves
+// against it (the stereo image, a meter near the top), so the five tiles read as
+// one instrument on the dark ground rather than five palettes. The type is the
+// page's mono stack at the page's label size.
+const INK_PAPER = '235, 219, 178';
+const INK_ACCENT = '214, 93, 14';
+const CANVAS_FONT = 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
+// Above this the meter's bar turns to the accent: the signal is near the top.
+const METER_HOT_UNIT = 0.9;
+
 const createFloatBuffer = (length) => new Float32Array(length);
 const createByteBuffer = (length) => new Uint8Array(length);
 
@@ -119,31 +129,27 @@ const drawSpectrum = (ctx, rawDb, chainDb, width, height, resized, gradientCache
   ctx.lineTo(width, floorY);
   ctx.lineTo(0, floorY);
   ctx.closePath();
-  ctx.fillStyle = 'rgba(140, 220, 255, 0.1)';
+  ctx.fillStyle = `rgba(${INK_PAPER}, 0.07)`;
   ctx.fill();
 
-  // Verlet/Lagrange envelope: gradient body + glowing string on top
+  // Verlet/Lagrange envelope: a quiet body and the string on top
   traceSpectrumPath(ctx, chainDb, width, height);
   ctx.lineTo(width, floorY);
   ctx.lineTo(0, floorY);
   ctx.closePath();
   if (resized || !gradientCache.current) {
     const fill = ctx.createLinearGradient(0, 0, 0, height);
-    fill.addColorStop(0, 'rgba(140, 220, 255, 0.3)');
-    fill.addColorStop(1, 'rgba(140, 220, 255, 0.03)');
+    fill.addColorStop(0, `rgba(${INK_PAPER}, 0.2)`);
+    fill.addColorStop(1, `rgba(${INK_PAPER}, 0.02)`);
     gradientCache.current = fill;
   }
   ctx.fillStyle = gradientCache.current;
   ctx.fill();
 
-  ctx.save();
-  ctx.shadowColor = 'rgba(140, 220, 255, 0.55)';
-  ctx.shadowBlur = 6;
-  ctx.strokeStyle = 'rgba(170, 230, 255, 0.95)';
+  ctx.strokeStyle = `rgba(${INK_PAPER}, 0.92)`;
   ctx.lineWidth = 1.6;
   traceSpectrumPath(ctx, chainDb, width, height);
   ctx.stroke();
-  ctx.restore();
 };
 
 const drawSpectrogram = (
@@ -219,7 +225,7 @@ const drawWaveform = (ctx, data, width, height) => {
   const span = data.length - start;
   const xScale = span > 1 ? width / (span - 1) : 0;
   const sampleStride = getScopeTraceStride(span, width);
-  ctx.strokeStyle = 'rgba(252, 214, 142, 0.9)';
+  ctx.strokeStyle = `rgba(${INK_PAPER}, 0.9)`;
   ctx.lineWidth = 1.6;
   ctx.beginPath();
   for (let i = 0; i < span; i += sampleStride) {
@@ -263,7 +269,7 @@ const drawGoniometer = (ctx, left, right, width, height, resized, stats) => {
   const len = Math.min(left.length, right.length);
   const prevOp = ctx.globalCompositeOperation;
   ctx.globalCompositeOperation = 'lighter';
-  ctx.strokeStyle = 'rgba(255, 128, 92, 0.5)';
+  ctx.strokeStyle = `rgba(${INK_ACCENT}, 0.6)`;
   ctx.lineWidth = 1;
   ctx.beginPath();
   const INV_SQRT2 = Math.SQRT1_2;
@@ -313,41 +319,41 @@ const drawGoniometer = (ctx, left, right, width, height, resized, stats) => {
   stats.peak = peak;
 };
 
-const drawMeter = (ctx, state, width, height, resized, gradientCache) => {
+const drawMeter = (ctx, state, width, height) => {
   ctx.clearRect(0, 0, width, height);
   ctx.fillStyle = 'rgba(6, 10, 16, 0.9)';
   ctx.fillRect(0, 0, width, height);
 
   // dB ticks
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-  ctx.font = '9px "TX-02-Regular", ui-sans-serif';
+  ctx.strokeStyle = `rgba(${INK_PAPER}, 0.1)`;
+  ctx.fillStyle = `rgba(${INK_PAPER}, 0.45)`;
+  ctx.font = `10px ${CANVAS_FONT}`;
   ctx.lineWidth = 1;
   drawWaveCandyMeterGrid(ctx, width, height);
 
-  const stHeight = clamp((state.shortTermDb + 60) / 60, 0, 1) * height;
-  if (resized || !gradientCache.current) {
-    const gradient = ctx.createLinearGradient(0, height, 0, 0);
-    gradient.addColorStop(0, 'rgba(142, 192, 124, 0.85)');
-    gradient.addColorStop(0.7, 'rgba(250, 189, 47, 0.85)');
-    gradient.addColorStop(1, 'rgba(251, 73, 52, 0.9)');
-    gradientCache.current = gradient;
+  // Short-term loudness: one bar in paper, the accent for the part near the top.
+  const stUnit = clamp((state.shortTermDb + 60) / 60, 0, 1);
+  const stHeight = stUnit * height;
+  const hotHeight = Math.max(0, stUnit - METER_HOT_UNIT) * height;
+  ctx.fillStyle = `rgba(${INK_PAPER}, 0.72)`;
+  ctx.fillRect(width * 0.3, height - stHeight, width * 0.4, stHeight - hotHeight);
+  if (hotHeight > 0) {
+    ctx.fillStyle = `rgba(${INK_ACCENT}, 0.95)`;
+    ctx.fillRect(width * 0.3, height - stHeight, width * 0.4, hotHeight);
   }
-  ctx.fillStyle = gradientCache.current;
-  ctx.fillRect(width * 0.3, height - stHeight, width * 0.4, stHeight);
 
   // Peak hold line
   const peakHeight = clamp((state.peakHoldDb + 60) / 60, 0, 1) * height;
-  ctx.strokeStyle = 'rgba(255, 245, 210, 0.9)';
+  ctx.strokeStyle = `rgba(${INK_PAPER}, 0.95)`;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(width * 0.22, height - peakHeight);
   ctx.lineTo(width * 0.78, height - peakHeight);
   ctx.stroke();
 
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-  ctx.font = '10px "TX-02-Regular", ui-sans-serif';
-  ctx.fillText(`${state.shortTermDb.toFixed(1)}`, 4, 12);
+  ctx.fillStyle = `rgba(${INK_PAPER}, 0.8)`;
+  ctx.font = `11px ${CANVAS_FONT}`;
+  ctx.fillText(`${state.shortTermDb.toFixed(1)}`, 4, 13);
 };
 
 const SPECTRUM_CELLS = 96;
@@ -376,7 +382,6 @@ const WaveCandyCanvas = () => {
   const goniometerRef = useRef(null);
   const meterRef = useRef(null);
   const spectrumGradientRef = useRef(null);
-  const meterGradientRef = useRef(null);
   const spectrogramRenderCacheRef = useRef(null);
   if (!spectrogramRenderCacheRef.current) {
     spectrogramRenderCacheRef.current = {
@@ -569,9 +574,7 @@ const WaveCandyCanvas = () => {
         contexts.meter,
         meterStateRef.current,
         meterSize.width,
-        meterSize.height,
-        meterSize.resized,
-        meterGradientRef
+        meterSize.height
       );
       sizeControllers.spectrogram.acknowledgeResize();
       sizeControllers.scope.acknowledgeResize();
