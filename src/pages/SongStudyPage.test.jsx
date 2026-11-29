@@ -101,7 +101,7 @@ describe('SongStudyPage deferred MIDI loading', () => {
     expect(parseMidiFile).toHaveBeenCalledWith('/midi/test.mid');
     expect(screen.getByRole('button', { name: 'Play' })).toBeEnabled();
     // The study's notes are drawn in the default style, Phosphor.
-    expect(await screen.findByTestId('notes')).toHaveAttribute('data-style', 'phosphor');
+    expect(await screen.findByTestId('notes')).toHaveAttribute('data-style', 'stars');
   });
 
   it('preserves the existing load error state when deferred parsing fails', async () => {

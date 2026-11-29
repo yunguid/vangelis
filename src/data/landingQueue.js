@@ -162,10 +162,18 @@ export const stepPiece = (files, currentId, direction) => {
   return files[(at + direction + files.length) % files.length];
 };
 
-/** Random pick that never repeats the previous visit while there is a choice. */
+/** The piece every visit opens with, while it is in the queue (Luke, 2026-11-29). */
+export const OPENING_PIECE_ID = 'performance-shade-of-the-mango-tree';
+
+/**
+ * The opening piece when it is switched on; otherwise a random pick that never repeats the
+ * previous visit while there is a choice.
+ */
 export const pickLandingPiece = (files, selection, lastId, random = Math.random) => {
   const enabled = files.filter((file) => isLandingEligible(file) && selection.has(file.id));
   if (enabled.length === 0) return null;
+  const opening = enabled.find((file) => file.id === OPENING_PIECE_ID);
+  if (opening) return opening;
   const fresh = enabled.length > 1 ? enabled.filter((file) => file.id !== lastId) : enabled;
   return fresh[Math.min(Math.floor(random() * fresh.length), fresh.length - 1)];
 };

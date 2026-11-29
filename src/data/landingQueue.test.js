@@ -17,6 +17,7 @@ import {
   getLandingFiles,
   isLandingEligible,
   loadLandingSelection,
+  OPENING_PIECE_ID,
   pickLandingPiece,
   saveLandingSelection,
   stepPiece
@@ -46,21 +47,30 @@ describe('landing queue selection', () => {
 });
 
 describe('landing queue pick', () => {
-  it('never repeats the previous visit while there is another choice', () => {
-    const selection = new Set(ids);
+  const others = ids.filter((id) => id !== OPENING_PIECE_ID);
+
+  it('opens with The Shade of the Mango Tree while it is switched on', () => {
+    expect(ids).toContain(OPENING_PIECE_ID);
     for (let step = 0; step < 50; step++) {
-      const picked = pickLandingPiece(files, selection, ids[0], () => step / 50);
-      expect(picked.id).not.toBe(ids[0]);
+      expect(pickLandingPiece(files, new Set(ids), OPENING_PIECE_ID, () => step / 50).id).toBe(OPENING_PIECE_ID);
+    }
+  });
+
+  it('without it, never repeats the previous visit while there is another choice', () => {
+    const selection = new Set(others);
+    for (let step = 0; step < 50; step++) {
+      const picked = pickLandingPiece(files, selection, others[0], () => step / 50);
+      expect(picked.id).not.toBe(others[0]);
     }
   });
 
   it('replays the only piece switched on, and can reach every other one', () => {
-    expect(pickLandingPiece(files, new Set([ids[0]]), ids[0]).id).toBe(ids[0]);
+    expect(pickLandingPiece(files, new Set([others[0]]), others[0]).id).toBe(others[0]);
     const reached = new Set();
     for (let step = 0; step < 50; step++) {
-      reached.add(pickLandingPiece(files, new Set(ids), null, () => step / 50).id);
+      reached.add(pickLandingPiece(files, new Set(others), null, () => step / 50).id);
     }
-    expect([...reached].sort()).toEqual([...ids].sort());
+    expect([...reached].sort()).toEqual([...others].sort());
   });
 });
 

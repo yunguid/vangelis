@@ -28,7 +28,7 @@ import { loadAppSession, saveAppSession } from './utils/appSession.js';
 import { consumePendingMidi } from './utils/pendingMidiHandoff.js';
 import { getLandingFiles, isLandingEligible, loadRemovedPieces, stepPiece } from './data/landingQueue.js';
 import { createTrailingDeadlineScheduler } from './utils/trailingDeadlineScheduler.js';
-import { NOTES_STYLES, notesStyleName } from './components/notes/notesStyles.js';
+import { DEFAULT_NOTES_STYLE, NOTES_STYLES, notesStyleName } from './components/notes/notesStyles.js';
 import './styles/overlays.css';
 
 const Scene = React.lazy(() => import('./components/Scene'));
@@ -60,10 +60,6 @@ const CHEVRON_ICON = (
   </svg>
 );
 
-// Phosphor and its versions sit left of the Notes toggle, the other styles right.
-const PHOSPHOR_STYLES = NOTES_STYLES.filter(({ family }) => family === 'phosphor');
-const OTHER_STYLES = NOTES_STYLES.filter(({ family }) => family !== 'phosphor');
-
 const SOUND_OFF_ICON = (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" />
@@ -83,11 +79,12 @@ const App = () => {
   ));
   const [showShortcuts, setShowShortcuts] = useState(() => initialSession.showShortcuts || false);
   // The notes of what is playing, in a tall panel that slides the keyboard down.
-  const [showNotes, setShowNotes] = useState(() => initialSession.showNotes || false);
+  // Every visit opens with it out, in Stars.
+  const [showNotes, setShowNotes] = useState(true);
   // The notes canvas stays mounted until the panel has finished closing.
   const [notesMounted, setNotesMounted] = useState(showNotes);
   // Which look the notes take (components/notes/notesStyles.js).
-  const [notesStyle, setNotesStyle] = useState(() => initialSession.notesStyle);
+  const [notesStyle, setNotesStyle] = useState(DEFAULT_NOTES_STYLE);
   const [isRecording, setIsRecording] = useState(false);
   // Arrival is just the keyboard playing the opening; the sidebar opens on request.
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -682,8 +679,6 @@ const App = () => {
             <NowPlaying
               title={nowPlaying.title}
               composer={nowPlaying.composer}
-              journey={nowPlaying.journey}
-              learn={nowPlaying.learn}
               isPlaying={nowPlaying.isPlaying}
               isLoading={nowPlaying.isLoading}
               onToggle={toggleNowPlaying}
@@ -718,24 +713,19 @@ const App = () => {
                     </button>
                     {showNotes && (
                       <div className="notes-panel__picker">
-                        {[
-                          ['Phosphor versions', 'notes-panel__styles--phosphor', PHOSPHOR_STYLES],
-                          ['Other notes styles', 'notes-panel__styles--other', OTHER_STYLES]
-                        ].map(([label, placement, styles]) => (
-                          <div key={placement} className={`notes-panel__styles ${placement}`} role="group" aria-label={label}>
-                            {styles.map(({ id, name }) => (
-                              <button
-                                key={id}
-                                type="button"
-                                className="btn notes-panel__style"
-                                aria-pressed={notesStyle === id}
-                                onClick={() => setNotesStyle(id)}
-                              >
-                                {name}
-                              </button>
-                            ))}
-                          </div>
-                        ))}
+                        <div className="notes-panel__styles notes-panel__styles--other" role="group" aria-label="Notes styles">
+                          {NOTES_STYLES.map(({ id, name }) => (
+                            <button
+                              key={id}
+                              type="button"
+                              className="btn notes-panel__style"
+                              aria-pressed={notesStyle === id}
+                              onClick={() => setNotesStyle(id)}
+                            >
+                              {name}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>

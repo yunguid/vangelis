@@ -211,11 +211,6 @@
   gap: 2px;
 }
 
-.notes-panel__styles--phosphor {
-  grid-column: 1;
-  justify-self: start;
-}
-
 .notes-panel__styles--other {
   grid-column: 3;
   justify-self: end;
@@ -232,7 +227,7 @@
   color: var(--color-text-primary);
 }
 
-/* Narrower, the names take one row under the toggle, Phosphor's first, centred
+/* Narrower, the names take one row under the toggle, centred
    while they fit and scrolling sideways when they do not: one row, because a
    phone's page does not scroll and a second would push the notes' front line
    under the sound dial. */
@@ -260,12 +255,8 @@
     gap: 0;
   }
 
-  .notes-panel__styles--phosphor {
-    margin-left: auto;
-  }
-
   .notes-panel__styles--other {
-    margin-left: 10px;
+    margin-left: auto;
     margin-right: auto;
   }
 

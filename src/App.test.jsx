@@ -91,7 +91,7 @@ describe('App', () => {
     render(<App />);
     const bar = screen.getByRole('group', { name: 'Now playing' });
     expect(within(bar).getByText('The Shade of the Mango Tree')).toBeInTheDocument();
-    expect(within(bar).getByRole('button', { name: 'How The Shade of the Mango Tree was rebuilt' })).toBeInTheDocument();
+    expect(within(bar).queryByRole('button', { name: /was rebuilt/ })).not.toBeInTheDocument();
     fireEvent.click(within(bar).getByRole('button', { name: 'Pause' }));
     expect(opening.pause).toHaveBeenCalledTimes(1);
     fireEvent.click(within(bar).getByRole('button', { name: 'Next piece' }));
@@ -126,58 +126,56 @@ describe('App', () => {
     };
   };
 
-  it('slides the notes of the opening piece open under the visualizers, and remembers it', async () => {
+  it('opens every visit with the notes of the opening piece out, in Stars', async () => {
     const webGl = withoutWebGl2();
     try {
       opening.currentMidi = { duration: 1, notes: [{ midi: 60, time: 0, duration: 1, velocity: 0.8 }] };
       const { unmount } = render(<App />);
       const toggle = screen.getByRole('button', { name: 'Notes' });
-      expect(toggle).toHaveAttribute('aria-expanded', 'false');
-      fireEvent.click(toggle);
       expect(toggle).toHaveAttribute('aria-expanded', 'true');
-      expect(await screen.findByRole('region', { name: 'Notes: Phosphor' })).toBeInTheDocument();
+      expect(await screen.findByRole('region', { name: 'Notes: Stars' })).toBeInTheDocument();
       // The landing piece feeds the notes, so there is no "play a MIDI file" prompt,
       // and the visualizers stay where they are.
       expect(screen.queryByText(/Play a MIDI file/)).not.toBeInTheDocument();
       expect(await screen.findByTestId('wave-candy-mock', {}, { timeout: 3000 })).toBeInTheDocument();
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      // It slides shut first, then the canvas goes.
+      expect(screen.getByRole('region', { name: 'Notes: Stars' })).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'Notes: Stars' })).not.toBeInTheDocument());
 
-      unmount(); // leaving the page saves the session
+      unmount(); // the next visit opens it again
       render(<App />);
       expect(screen.getByRole('button', { name: 'Notes' })).toHaveAttribute('aria-expanded', 'true');
-      expect(await screen.findByRole('region', { name: 'Notes: Phosphor' })).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Notes' }));
-      // It slides shut first, then the canvas goes.
-      expect(screen.getByRole('region', { name: 'Notes: Phosphor' })).toBeInTheDocument();
-      await waitFor(() => expect(screen.queryByRole('region', { name: 'Notes: Phosphor' })).not.toBeInTheDocument());
     } finally {
       webGl.restore();
     }
   });
 
-  it('draws the notes in the style picked, remembers it, and says so without WebGL2', async () => {
+  it('draws the notes in the style picked, and says so without WebGL2', async () => {
     const webGl = withoutWebGl2();
     try {
       opening.currentMidi = { duration: 1, notes: [{ midi: 60, time: 0, duration: 1, velocity: 0.8 }] };
       const { unmount } = render(<App />);
-      expect(screen.queryByRole('group', { name: 'Phosphor versions' })).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Notes' }));
-      expect(screen.getByRole('group', { name: 'Phosphor versions' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Phosphor' })).toHaveAttribute('aria-pressed', 'true');
-      fireEvent.click(screen.getByRole('button', { name: 'Stars' }));
+      const styles = screen.getByRole('group', { name: 'Notes styles' });
+      expect(within(styles).getAllByRole('button').map((button) => button.textContent)).toEqual(['Paper roll', 'Stars', 'Rain']);
       expect(screen.getByRole('button', { name: 'Stars' })).toHaveAttribute('aria-pressed', 'true');
-      expect(screen.getByRole('button', { name: 'Phosphor' })).toHaveAttribute('aria-pressed', 'false');
+      fireEvent.click(screen.getByRole('button', { name: 'Rain' }));
+      expect(screen.getByRole('button', { name: 'Rain' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: 'Stars' })).toHaveAttribute('aria-pressed', 'false');
       // No WebGL2 here: the view says so in the console and on its stage.
       await waitFor(() => expect(webGl.errors).toHaveBeenCalledWith(expect.stringContaining('WebGL2 is unavailable')));
-      const view = await screen.findByRole('region', { name: 'Notes: Stars' });
+      const view = await screen.findByRole('region', { name: 'Notes: Rain' });
       expect(view).toHaveTextContent('These notes need WebGL2');
 
-      unmount(); // leaving the page saves the session
+      unmount(); // every visit starts in Stars again
       render(<App />);
       expect(screen.getByRole('button', { name: 'Stars' })).toHaveAttribute('aria-pressed', 'true');
     } finally {
       webGl.restore();
     }
   });
+
 
   it('renders the app title', async () => {
     render(<App />);
@@ -212,11 +210,6 @@ describe('App', () => {
     render(<App />);
     expect(screen.queryByRole('tab', { name: 'Keys' })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: "Bird's-Eye" })).not.toBeInTheDocument();
-  });
-
-  it('does not mount the notes view while the notes panel is shut', () => {
-    render(<App />);
-    expect(screen.queryByRole('region', { name: /^Notes:/ })).not.toBeInTheDocument();
   });
 
   it('does not show keyboard waveform label', () => {

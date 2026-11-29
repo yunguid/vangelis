@@ -9,14 +9,11 @@ import '../../styles/notes-view.css';
 const STYLE_LOADERS = {
   paper: () => import('./styles/paperRoll.js'),
   stars: () => import('./styles/stars.js'),
-  rain: () => import('./styles/rain.js'),
-  phosphor: () => import('./styles/phosphor.js'),
-  lamp: () => import('./styles/phosphorLamp.js'),
-  pencil: () => import('./styles/phosphorPencil.js')
+  rain: () => import('./styles/rain.js')
 };
 
 // Styles drawn on paper: a message over them is written in dark ink.
-const PAPER_STYLES = new Set(['paper', 'pencil']);
+const PAPER_STYLES = new Set(['paper']);
 
 // Smooth while the music moves; slower when only the ambience does.
 const PLAYING_FRAME_MS = 1000 / 60;
