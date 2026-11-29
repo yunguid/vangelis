@@ -412,9 +412,9 @@ src/
 
 ### Learn (`#/learn/<slug>`)
 - A piano lesson for each landing piece (`data/learnPieces.js`: which tracks
-  each hand plays, bars per phrase for metered files); the now-playing bar's
-  music-stand button opens the current piece's lesson, bare `#/learn` the last
-  landing piece
+  each hand plays, bars per phrase for metered files); reached by URL only since the
+  now-playing bar's music-stand button went (2026-11-29); bare `#/learn` opens
+  the last landing piece
 - `utils/learn/lesson.js` (pure, tested): steps (notes struck together),
   phrases (bars when metered, else cut at breaths), per-phrase key (only a
   lasting change of key signature counts), chords per bar / bass change, a
